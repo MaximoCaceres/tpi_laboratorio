@@ -1,7 +1,10 @@
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.config.settings import settings
 from app.middleware.error_handler import error_inesperado
@@ -43,3 +46,21 @@ for modulo in (libros, prestamos, categoria, usuario, auth, dashboard):
 @app.get("/")
 def estado():
     return {"message": "backend en funcionamiento"}
+
+
+# Servir solo los recursos públicos. La raíz del proyecto contiene .env.
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@app.get("/panel/", include_in_schema=False)
+def panel():
+    return FileResponse(ROOT / "index.html")
+
+
+@app.get("/panel/styles.css", include_in_schema=False)
+def estilos():
+    return FileResponse(ROOT / "styles.css")
+
+
+app.mount("/panel/js", StaticFiles(directory=ROOT / "js"), name="js")
