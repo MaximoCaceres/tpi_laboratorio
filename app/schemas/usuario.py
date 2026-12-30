@@ -1,58 +1,69 @@
-from pydantic import BaseModel, EmailStr, Field, field_validator, SecretStr
-from typing import Optional
-from enum import Enum
+from typing import Annotated
 
-class RolEnum(str, Enum):
-    BIBLIOTECARIO = "bibliotecario"
-    CLIENTE = "cliente"
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    SecretStr,
+    StringConstraints,
+    field_validator,
+)
+
+from app.models.usuario import RolEnum
+
+Nombre = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)
+]
+Correo = Annotated[EmailStr, Field(max_length=100)]
+
 
 class UsuarioBase(BaseModel):
-    nombre:str = Field(max_length=50)
-    email: EmailStr
-    rol: RolEnum = RolEnum.CLIENTE
+    nombre: Nombre
+    email: Correo
 
-    @field_validator("nombre")
-    def validar_nombre(cls, v):
-        if not v.strip():
-            raise ValueError("El nombre no puede estar vacío")
-        return v
-    
+
 class UsuarioCreate(UsuarioBase):
-    password: SecretStr
+    model_config = ConfigDict(extra="forbid")
+    password: SecretStr = Field(min_length=6)
 
     @field_validator("password")
+    @classmethod
     def validar_password(cls, v):
-        if len(v.get_secret_value()) < 6:
-            raise ValueError("La contraseña debe tener al menos 6 caracteres")
+        if len(v.get_secret_value().encode()) > 72:
+            raise ValueError("La contraseña supera los 72 bytes permitidos")
         return v
-    
-class UsuarioUpdate(BaseModel):
-    nombre: Optional[str] = Field(max_length=50, default=None)
-    email: Optional[EmailStr] = None
-    rol: Optional[RolEnum] = None
 
-    @field_validator("nombre")
-    def validar_nombre(cls, v):
-        if v is not None and not v.strip():
-            raise ValueError("El nombre no puede estar vacío")
-        return v
+
+class UsuarioUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    nombre: Nombre | None = None
+    email: Correo | None = None
+
+    @field_validator("nombre", "email", "rol", check_fields=False)
+    @classmethod
+    def no_nulo(cls, value):
+        if value is None:
+            raise ValueError("El campo no admite null")
+        return value
+
+
+class UsuarioAdminUpdate(UsuarioUpdate):
+    rol: RolEnum | None = None
+
 
 class UsuarioResponse(UsuarioBase):
+    model_config = ConfigDict(from_attributes=True)
     id: int
+    rol: RolEnum
 
-    class Config:
-        orm_mode = True
 
 class UsuarioLogin(BaseModel):
-    email: EmailStr
+    email: Correo
     password: SecretStr
+
 
 class Token(BaseModel):
     access_token: str
-    token_type: str 
+    token_type: str
     user: UsuarioResponse
-
-class TokenData(BaseModel):
-    email: Optional[EmailStr] = None
-
-

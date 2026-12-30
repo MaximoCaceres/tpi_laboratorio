@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+env/
+/Lib/
+/Include/
+/Scripts/
+/pyvenv.cfg
+__pycache__/
+*.py[cod]
+*.db
+*.sqlite*
+.pytest_cache/
+.vscode/

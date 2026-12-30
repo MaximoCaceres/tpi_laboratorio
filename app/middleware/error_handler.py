@@ -1,19 +1,17 @@
-from starlette.middleware.base import BaseHTTPMiddleware
-from fastapi import FastAPI, Request, Response
+import logging
+
 from fastapi.responses import JSONResponse
 
-class ErrorHandlerMiddleware(BaseHTTPMiddleware):
-    def __init__(self, app: FastAPI):
-        super().__init__(app)
+logger = logging.getLogger(__name__)
 
-    async def dispatch(self, request: Request, call_next) -> Response | JSONResponse:
-        try:
-            return await call_next(request)
-        except Exception as e:
-            return JSONResponse(
-                status_code=500,
-                content={
-                    "detail": str(e),
-                    "message": "Ha ocurrido un error",
-                }
-            )
+
+async def error_inesperado(request, exc):
+    logger.error(
+        "Error interno en %s %s (%s)",
+        request.method,
+        getattr(request.scope.get("route"), "path", "?"),
+        type(exc).__name__,
+    )
+    return JSONResponse(
+        status_code=500, content={"detail": "Error interno del servidor"}
+    )

@@ -1,19 +1,20 @@
 from fastapi import Depends, HTTPException, status
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
+
 from app.config.database import get_db
-from app.models.usuario import Usuario, RolEnum
+from app.models.usuario import RolEnum, Usuario
 from app.security.security import verify_token
-from typing import Optional
 
-security = HTTPBearer()
+security = HTTPBearer(auto_error=False)
 
-async def get_current_user(
+
+def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(security),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ) -> Usuario:
     """
-    Se obtiene el usuaru actual desde el Token JWT
+    Se obtiene el usuario actual desde el Token JWT
     """
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
@@ -21,19 +22,26 @@ async def get_current_user(
         headers={"WWW-Authenticate": "Bearer"},
     )
 
-    token = credentials.credentials
-    email = verify_token(token)
-    if email is None:
+    if credentials is None:
         raise credentials_exception
-    
-    user = db.query(Usuario).filter(Usuario.email == email).first()
+    token = credentials.credentials
+    subject = verify_token(token)
+    if not subject or not subject.isdecimal() or len(subject) > 10:
+        raise credentials_exception
+
+    user = (
+        db.query(Usuario)
+        .filter(Usuario.id == int(subject), Usuario.activo.is_(True))
+        .first()
+    )
     if user is None:
         raise credentials_exception
-    
+
     return user
 
-async def get_current_bibliotecario(
-    current_user: Usuario = Depends(get_current_user)
+
+def get_current_bibliotecario(
+    current_user: Usuario = Depends(get_current_user),
 ) -> Usuario:
     """
     se verifica que el usuario actual sea un bibliotecario
