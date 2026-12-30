@@ -1,43 +1,45 @@
-from app.config.database import get_db, create_database
-from app.middleware import error_handler
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.requests import Request
-from fastapi.exception_handlers import RequestValidationError
-from fastapi.exceptions import RequestValidationError
-from app.routers import libros, prestamos, categoria, usuario, auth, dashboard
 
+from app.config.settings import settings
+from app.middleware.error_handler import error_inesperado
+from app.routers import auth, categoria, dashboard, libros, prestamos, usuario
+from app.security.exceptions import DuplicateResourceException
 
-create_database()
-
-app = FastAPI(title="Gestion biblioteca", version="1.0.0")
-
+app = FastAPI(title="Gestión de biblioteca", version="1.1.0")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=settings.CORS_ORIGINS,
+    allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 
 @app.exception_handler(RequestValidationError)
-async def validation_exception_handler(request: Request, exc: RequestValidationError):
+async def validation_exception_handler(request, exc):
     return JSONResponse(
         status_code=422,
-        content={"detail": exc.errors(), "body": exc.body}
+        content={
+            "detail": [
+                {key: e[key] for key in ("loc", "msg", "type")} for e in exc.errors()
+            ]
+        },
     )
 
-app.add_middleware(error_handler.ErrorHandlerMiddleware)
 
-app.include_router(libros.router, tags=["Libros"])
-app.include_router(prestamos.router, tags=["Préstamos"])
-app.include_router(categoria.router, tags=["Categorias"])
-app.include_router(usuario.router, tags=["Usuarios"])
-app.include_router(auth.router, tags=["Autenticación"])
-app.include_router(dashboard.router, tags=["Dashboard"])
+@app.exception_handler(DuplicateResourceException)
+async def conflicto(request, exc):
+    return JSONResponse(status_code=409, content={"detail": str(exc)})
+
+
+app.add_exception_handler(Exception, error_inesperado)
+
+for modulo in (libros, prestamos, categoria, usuario, auth, dashboard):
+    app.include_router(modulo.router)
+
 
 @app.get("/")
-def get_users(db = Depends(get_db)):
+def estado():
     return {"message": "backend en funcionamiento"}

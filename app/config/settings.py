@@ -1,30 +1,36 @@
-from pydantic_settings import BaseSettings
-from typing import Optional
-import os
+from sqlalchemy.exc import ArgumentError
+from typing import Literal
+
+from pydantic import Field, SecretStr, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import make_url
 
 
 class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=True,
+        hide_input_in_errors=True,
+    )
+    DATABASE_URL: SecretStr
+    SECRET_KEY: SecretStr = Field(min_length=32)
+    ALGORITHM: Literal["HS256"] = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(30, gt=0)
+    LOAN_DAYS: int = Field(14, ge=1, le=3650)
+    CORS_ORIGINS: list[str] = ["http://localhost:5500", "http://127.0.0.1:5500"]
+    DEBUG: bool = False
 
-    #Configuracion de la base de datos
-    DATABASE_URL: str = "mysql+pymysql://root:Maxi123@localhost:3306/biblioteca_bd"
-    
-    #JWT
-    SECRET_KEY: str ="clave_secreta_biblioteca"
-    ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    @field_validator("DATABASE_URL")
+    @classmethod
+    def validar_url(cls, value):
+        try:
+            url = make_url(value.get_secret_value())
+            if url.get_backend_name() not in {"mysql", "sqlite"} or not url.database:
+                raise ValueError
+        except (ValueError, ArgumentError):
+            raise ValueError("Configurá DATABASE_URL para MySQL o SQLite") from None
+        return value
 
-    #API
-    API_V1_STR: str = "/api/v1"
-    PROYECT_NAME: str = "Sistema de gestión de biblioteca"
-    PROYECT_VERSION: str = "1.0.0"
-
-    #ENviroment
-    ENVIRONMENT: str = "development"
-    DEBUG: bool = True
-
-    class Config:
-        env_file = ".env"
-        env_file_encoding = "utf-8"
-        case_sensitive = True
 
 settings = Settings()

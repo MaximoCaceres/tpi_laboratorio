@@ -1,34 +1,37 @@
-from pydantic import BaseModel, field_validator
-from typing import Optional
+from pydantic import BaseModel, Field, field_validator
+
 
 class CategoriaBase(BaseModel):
-    nombre:str
-    descripcion: Optional[str] = None
+    nombre: str = Field(max_length=50)
+    descripcion: str | None = Field(None, max_length=255)
 
     @field_validator("nombre")
     def validar_nombre(cls, v):
         if not v.strip():
             raise ValueError("El nombre no puede estar vacío")
         return v
-    
+
+
 class CategoriaCreate(CategoriaBase):
     pass
 
+
 class CategoriaUpdate(BaseModel):
-    nombre: Optional[str] = None
-    descripcion: Optional[str] = None
+    nombre: str | None = Field(None, max_length=50)
+    descripcion: str | None = Field(None, max_length=255)
 
     @field_validator("nombre")
     def validar_nombre(cls, v):
-        if v is not None and not v.strip():
+        if not v or not v.strip():
             raise ValueError("El nombre no puede estar vacío")
         return v
-    
+
+
 class CategoriaResponse(CategoriaBase):
     id: int
 
-    class Config:
-        orm_mode = True
+    model_config = {"from_attributes": True}
+
 
 class CategoriaContarLibros(CategoriaResponse):
     cantidad_libros: int = 0
