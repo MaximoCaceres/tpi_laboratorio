@@ -29,15 +29,22 @@ export function click(id, task) {
 
 export function table(id, rows, cells, empty = "Sin resultados") {
     const body = el(id);
+    const headers = Array.from(body.closest("table").querySelectorAll("th"));
     body.replaceChildren();
     if (!rows.length) {
         const cell = body.insertRow().insertCell();
-        cell.colSpan = body.closest("table").querySelectorAll("th").length;
+        cell.colSpan = headers.filter(header => !header.hidden).length;
         cell.textContent = empty;
     }
     for (const row of rows) {
         const tr = body.insertRow();
-        for (const value of cells(row)) tr.insertCell().append(value ?? "—");
+        cells(row).forEach((value, index) => {
+            const header = headers[index];
+            if (header.hidden) return;
+            const cell = tr.insertCell();
+            cell.dataset.label = header.textContent;
+            cell.append(value ?? "—");
+        });
     }
 }
 

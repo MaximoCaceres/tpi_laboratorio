@@ -6,18 +6,18 @@ export async function loadLoans(ctx) {
     table("loans-table-body", loans, loan => {
         const due = new Date(loan.fecha_devolucion_esperada);
         const days = Math.ceil((Date.now() - due.getTime()) / 86400000);
-        const status = days > 0 ? badge("Retrasado (" + days + " días)", "danger") : badge("Activo","warning");
-        return [loan.libro.titulo, loan.usuario.nombre, new Date(loan.fecha_prestamo).toLocaleDateString(),
-            due.toLocaleDateString(), status, actions(
-                ["return", "Devolver libro", "↩", async () => {
+        const status = days > 0 ? badge(days === 1 ? "1 día de atraso" : days + " días de atraso", "danger") : badge("En plazo","success");
+        return [loan.libro.titulo, loan.usuario.nombre, new Date(loan.fecha_prestamo).toLocaleDateString("es-AR"),
+            due.toLocaleDateString("es-AR"), status, actions(
+                ["return", "Devolver libro", "Devolver", async () => {
                     if (!confirm("¿Confirmar la devolución de " + loan.libro.titulo + "?")) return;
                     await api("/prestamos/" + loan.id + "/devolver", "PATCH");
                     await ctx.saved("Devolución registrada");
                 }],
                 ["view", "Ver detalle", "ⓘ", () => alert([loan.libro.titulo, loan.libro.autor,
-                    loan.usuario.nombre, "Vence el " + due.toLocaleString()].join("\n"))]
+                    loan.usuario.nombre, "Vence el " + due.toLocaleString("es-AR")].join("\n"))]
             )];
-    }, "No hay préstamos activos");
+    }, ctx.admin ? "No hay préstamos activos." : "No hay préstamos activos en tu cuenta.");
 }
 
 export function setupLoans(ctx) {
@@ -25,8 +25,8 @@ export function setupLoans(ctx) {
     click("add-loan-btn", async () => {
         const [books, users] = await Promise.all([api("/libros/disponibles"),
             ctx.admin ? api("/usuarios/") : []]);
-        options("loan-book-id", books, b => b.titulo + " · " + b.autor + " · " + b.isbn, "Seleccione un libro");
-        options("loan-user-id", users, u => u.nombre + " · " + u.email, "Seleccione un usuario");
+        options("loan-book-id", books, b => b.titulo + " · " + b.autor + " · " + b.isbn, "Elegí un libro");
+        options("loan-user-id", users, u => u.nombre + " · " + u.email, "Elegí un lector");
         el("loan-user-group").style.display = ctx.admin ? "block" : "none";
         el("loan-user-id").required = ctx.admin;
         modal("new-loan", true);

@@ -6,9 +6,6 @@
     <title>Sistema de Gestión de Biblioteca</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="styles.css">
-    <style>
-        .client-mode :is(.stats-container, #add-book-btn, #add-category-btn, .edit-btn, .delete-btn, .admin-only) {display:none!important}
-    </style>
 </head>
 <body>
     <!-- Modal de Login -->
@@ -18,7 +15,7 @@
             <div id="login-container">
                 <div class="login-header">
                     <h2><i class="fas fa-book"></i> Biblioteca Digital</h2>
-                    <p>Inicie sesión para acceder al sistema</p>
+                    <p>Ingresá con tu correo y contraseña</p>
                 </div>
 
                 <form id="login-form" class="login-form">
@@ -29,15 +26,15 @@
 
                     <div class="form-group">
                         <label for="login-password">Contraseña</label>
-                        <input type="password" id="login-password" class="form-control" placeholder="Ingrese su contraseña" required>
+                        <input type="password" id="login-password" class="form-control" placeholder="Ingresá tu contraseña" required>
                     </div>
 
                     <button type="submit" class="btn btn-primary btn-block">
-                        <i class="fas fa-sign-in-alt"></i> Iniciar Sesión
+                        <i class="fas fa-sign-in-alt"></i> Iniciar sesión
                     </button>
 
                     <div class="form-toggle">
-                        ¿No tiene una cuenta? <a id="show-register">Regístrese aquí</a>
+                        ¿No tenés cuenta? <a id="show-register">Crear cuenta</a>
                     </div>
 
                     <div class="api-status" id="login-status" style="display: none; margin-top: 15px;">
@@ -50,7 +47,7 @@
             <!-- Formulario de Registro (inicialmente oculto) -->
             <div id="register-container" style="display: none;">
                 <div class="login-header">
-                    <h2><i class="fas fa-user-plus"></i> Crear Nueva Cuenta</h2>
+                    <h2><i class="fas fa-user-plus"></i> Crear cuenta</h2>
                     <p>Complete el formulario para registrarse</p>
                 </div>
 
@@ -67,7 +64,7 @@
 
                     <div class="form-group">
                         <label for="register-password">Contraseña *</label>
-                        <input type="password" id="register-password" class="form-control" placeholder="Cree una contraseña segura" required minlength="6">
+                        <input type="password" id="register-password" class="form-control" placeholder="Creá una contraseña segura" required minlength="6">
                         <div class="password-strength">
                             <div class="strength-meter" id="password-strength-meter"></div>
                         </div>
@@ -78,7 +75,7 @@
 
                     <div class="form-group">
                         <label for="register-confirm-password">Confirmar Contraseña *</label>
-                        <input type="password" id="register-confirm-password" class="form-control" placeholder="Repita su contraseña" required>
+                        <input type="password" id="register-confirm-password" class="form-control" placeholder="Repetí tu contraseña" required>
                         <div class="password-info" id="password-match-info"></div>
                     </div>
 
@@ -88,7 +85,7 @@
                     </button>
 
                     <div class="form-toggle">
-                        ¿Ya tiene una cuenta? <a id="show-login">Iniciar sesión</a>
+                        ¿Ya tenés cuenta? <a id="show-login">Iniciar sesión</a>
                     </div>
 
                     <div class="api-status" id="register-status" style="display: none; margin-top: 15px;">
@@ -109,9 +106,12 @@
                 </div>
                 <div class="user-info">
                     <div class="user-avatar" id="user-avatar">JP</div>
-                    <span id="user-name">Nuevo usuario</span>
+                    <div class="user-identity">
+                        <span id="user-name"></span>
+                        <span id="user-role"></span>
+                    </div>
                     <button class="logout-btn" id="logout-btn">
-                        <i class="fas fa-sign-out-alt"></i> Cerrar Sesión
+                        <i class="fas fa-sign-out-alt"></i> Cerrar sesión
                     </button>
                 </div>
             </div>
@@ -122,22 +122,22 @@
         <div class="dashboard">
             <div class="sidebar">
                 <div class="sidebar-title">
-                    <span>Menú</span>
+                    <span data-client="Menú" data-admin="Administración"></span>
                 </div>
 
                 <div class="menu-section">
-                    <h3>Gestión Principal</h3>
+                    <h3>Biblioteca</h3>
                     <ul class="menu-items">
                         <li id="menu-users" class="admin-only"><i class="fas fa-users"></i> Usuarios</li>
                         <li id="menu-books"><i class="fas fa-book"></i> Libros</li>
-                        <li id="menu-available"><i class="fas fa-search"></i> Libros Disponibles</li>
+                        <li id="menu-available"><i class="fas fa-search"></i> Libros disponibles</li>
                     </ul>
                 </div>
 
                 <div class="menu-section">
                     <h3>Préstamos</h3>
                     <ul class="menu-items">
-                        <li id="menu-loans"><i class="fas fa-history"></i> Préstamos activos</li>
+                        <li id="menu-loans"><i class="fas fa-history"></i> <span data-client="Mis préstamos" data-admin="Préstamos activos"></span></li>
                     </ul>
                 </div>
 
@@ -151,18 +151,14 @@
 
             <div class="content-area">
                 <div class="section-header">
-                    <h2 class="admin-only"><i class="fas fa-tachometer-alt"></i> Estadísticas</h2>
+                    <h2 data-client="Mi biblioteca" data-admin="Resumen de la biblioteca"></h2>
                     <button class="btn btn-primary" id="refresh-btn">
                         <i class="fas fa-sync-alt"></i> Actualizar
                     </button>
                 </div>
 
-                <div class="api-status">
-                    <div class="status-dot"></div>
-                    <span>Conectado al backend: http://localhost:8000</span>
-                </div>
 
-                <div class="stats-container">
+                <div class="stats-container admin-only">
                     <div class="stat-card">
                         <div class="stat-header">
                             <div class="stat-icon categoria-icon">
@@ -171,7 +167,7 @@
                         </div>
                         <div class="stat-content">
                             <h3 id="categoria-popular">—</h3>
-                            <p>Categoria popular</p>
+                            <p>Categoría más prestada</p>
                         </div>
                     </div>
 
@@ -195,7 +191,7 @@
                         </div>
                         <div class="stat-content">
                             <h3 id="prestamos-count">—</h3>
-                            <p>Préstamos Activos</p>
+                            <p>Préstamos activos</p>
                         </div>
                     </div>
 
@@ -207,24 +203,24 @@
                         </div>
                         <div class="stat-content">
                             <h3 id="usuarios-count">—</h3>
-                            <p>Usuarios Registrados</p>
+                            <p>Usuarios registrados</p>
                         </div>
                     </div>
                 </div>
 
                 <div class="section-header">
-                    <h2><i class="fas fa-book"></i>Lista de Libros</h2>
-                    <button class="btn btn-libro" id="add-book-btn">
-                        <i class="fas fa-plus"></i> Nuevo Libro
+                    <h2><i class="fas fa-book"></i>Catálogo</h2>
+                    <button class="btn btn-libro admin-only" id="add-book-btn">
+                        <i class="fas fa-plus"></i> Agregar libro
                     </button>
                 </div>
 
                 <div class="search-container">
                     <div class="search-box">
                         <i class="fas fa-search"></i>
-                        <input type="text" id="book-search" placeholder="Buscar libros (título, autor, ISBN o categoría)...">
-                            <select id="search-type" style="margin-left: 10px;">
-                                <option value="todos">Todos</option>
+                        <input type="text" id="book-search" aria-label="Buscar libros" placeholder="Buscar en el catálogo">
+                            <select id="search-type" aria-label="Buscar por">
+                                <option value="todos">Todos los campos</option>
                                 <option value="isbn">ISBN</option>
                                 <option value="titulo">Título</option>
                                 <option value="autor">Autor</option>
@@ -245,7 +241,7 @@
                                 <th>ISBN</th>
                                 <th>Categoría</th>
                                 <th>Disponibilidad</th>
-                                <th>Acciones</th>
+                                <th class="admin-only">Acciones</th>
                             </tr>
                         </thead>
                         <tbody id="books-table-body">
@@ -256,9 +252,9 @@
 
 
                 <div class="section-header">
-                    <h2><i class="fas fa-exchange-alt"></i> Préstamos Activos</h2>
+                    <h2><i class="fas fa-exchange-alt"></i> <span data-client="Mis préstamos" data-admin="Préstamos activos"></span></h2>
                     <button class="btn btn-prestamo" id="add-loan-btn">
-                        <i class="fas fa-hand-holding-usd"></i> Nuevo Préstamo
+                        <span data-client="Solicitar préstamo" data-admin="Registrar préstamo"></span>
                     </button>
                 </div>
 
@@ -267,8 +263,8 @@
                         <thead>
                             <tr>
                                 <th>Libro</th>
-                                <th>Usuario</th>
-                                <th>Fecha Préstamo</th>
+                                <th class="admin-only">Lector</th>
+                                <th>Fecha de préstamo</th>
                                 <th>Vencimiento</th>
                                 <th>Estado</th>
                                 <th>Acciones</th>
@@ -281,9 +277,9 @@
                 </div>
 
                 <div class="section-header">
-                    <h2><i class="fas fa-list"></i> Gestión de Categorías</h2>
-                    <button class="btn btn-categoria" id="add-category-btn">
-                        <i class="fas fa-plus"></i> Nueva Categoría
+                    <h2><i class="fas fa-list"></i> Categorías</h2>
+                    <button class="btn btn-categoria admin-only" id="add-category-btn">
+                        <i class="fas fa-plus"></i> Agregar categoría
                     </button>
                 </div>
 
@@ -293,7 +289,7 @@
                             <tr>
                                 <th>Nombre</th>
                                 <th>Descripción</th>
-                                <th>Acciones</th>
+                                <th class="admin-only">Acciones</th>
                             </tr>
                         </thead>
                         <tbody id="categories-table-body">
@@ -305,15 +301,13 @@
         </div>
     </div>
 
-    <div class="notification" id="notification">
-        Operación realizada con éxito!
-    </div>
+    <div class="notification" id="notification" role="status"></div>
 
     <!-- Modal para mostrar usuarios -->
     <div class="modal" id="users-modal">
         <div class="modal-content" style="max-width: 800px;">
             <div class="modal-header">
-                <h3><i class="fas fa-users"></i> Usuarios Registrados</h3>
+                <h3><i class="fas fa-users"></i> Usuarios registrados</h3>
                 <button class="close-btn" id="close-users-modal">&times;</button>
             </div>
             <div class="modal-body">
@@ -339,7 +333,7 @@
     <div class="modal" id="books-modal">
         <div class="modal-content" style="max-width: 800px;">
             <div class="modal-header">
-                <h3><i class="fas fa-book"></i> Libros Disponibles</h3>
+                <h3><i class="fas fa-book"></i> Libros disponibles</h3>
                 <button class="close-btn" id="close-books-modal">&times;</button>
             </div>
             <div class="modal-body">
@@ -366,7 +360,7 @@
     <div class="modal" id="category-modal">
         <div class="modal-content">
             <div class="modal-header">
-                <h3 id="modal-category-title">Agregar Nueva Categoría</h3>
+                <h3 id="modal-category-title">Agregar categoría</h3>
                 <button class="close-btn" id="close-category-modal">&times;</button>
             </div>
             <div class="form-container">
@@ -396,7 +390,7 @@
     <div class="modal" id="book-modal">
         <div class="modal-content">
             <div class="modal-header">
-                <h3 id="modal-book-title">Agregar Nuevo Libro</h3>
+                <h3 id="modal-book-title">Agregar libro</h3>
                 <button class="close-btn" id="close-book-modal">&times;</button>
             </div>
             <div class="form-container">
@@ -424,7 +418,7 @@
                     <div class="form-group">
                         <label for="libro-categoria">Categoría *</label>
                         <select id="libro-categoria" class="form-control">
-                            <option value="">Seleccione una categoría</option>
+                            <option value="">Elegí una categoría</option>
                             <!-- Categorías se cargarán dinámicamente -->
                         </select>
                     </div>
@@ -443,7 +437,7 @@
     <div class="modal" id="new-loan-modal">
         <div class="modal-content" style="max-width: 600px;">
             <div class="modal-header">
-                <h3><i class="fas fa-hand-holding-usd"></i> Nuevo Préstamo</h3>
+                <h3><span data-client="Solicitar préstamo" data-admin="Registrar préstamo"></span></h3>
                 <button class="close-btn" id="close-loan-modal">&times;</button>
             </div>
             <div class="modal-body">
@@ -451,16 +445,16 @@
                     <div class="form-group">
                         <label for="loan-book-id">Libro *</label>
                         <select id="loan-book-id" class="form-control" required>
-                            <option value="">Seleccione un libro</option>
+                            <option value="">Elegí un libro</option>
                             <!-- Libros disponibles se cargarán dinámicamente -->
                         </select>
                     </div>
 
                     <!-- Solo visible para bibliotecarios -->
                     <div class="form-group" id="loan-user-group" style="display: none;">
-                        <label for="loan-user-id">Usuario *</label>
+                        <label for="loan-user-id">Lector *</label>
                         <select id="loan-user-id" class="form-control">
-                            <option value="">Seleccione un usuario</option>
+                            <option value="">Elegí un usuario</option>
                             <!-- Usuarios se cargarán dinámicamente -->
                         </select>
                     </div>
@@ -468,7 +462,7 @@
                     <div class="form-footer">
                         <button type="button" class="btn btn-danger" id="cancel-loan-btn">Cancelar</button>
                         <button type="submit" class="btn btn-success">
-                            <i class="fas fa-check"></i> Registrar Préstamo
+                            <span data-client="Confirmar préstamo" data-admin="Registrar préstamo"></span>
                         </button>
                     </div>
                 </form>
@@ -479,7 +473,6 @@
     <footer>
         <div class="container">
             <p>Sistema de Gestión de Biblioteca &copy; 2025</p>
-            <p>URL del backend: http://localhost:8000</p>
         </div>
     </footer>
 

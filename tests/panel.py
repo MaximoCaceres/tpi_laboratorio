@@ -43,6 +43,34 @@ def probar(url, clave):
         ]:
             page.fill("#register-" + campo, valor)
         page.click('#register-form button[type="submit"]')
+
+        def verificar_panel(admin):
+            expect(page.locator("#user-role")).to_have_text(
+                "Bibliotecario" if admin else "Cliente"
+            )
+            for width in (1366, 390, 320):
+                page.set_viewport_size({"width": width, "height": 840})
+                assert page.evaluate(
+                    "document.documentElement.scrollWidth <= innerWidth"
+                )
+                expect(page.locator("#menu-books")).to_be_visible()
+                assert page.is_visible("#menu-users") == admin
+                for table, count in [("books", 5), ("categories", 2), ("loans", 5)]:
+                    body = page.locator(f"#{table}-table-body")
+                    headers = body.locator("xpath=..").locator("th:not([hidden])")
+                    expect(headers).to_have_count(count + int(admin))
+                    expect(body.locator("tr").first.locator("td")).to_have_count(
+                        count + int(admin)
+                    )
+                    assert ("Acciones" in headers.all_text_contents()) == (
+                        admin or table == "loans"
+                    )
+                    assert ("Lector" in headers.all_text_contents()) == (
+                        admin and table == "loans"
+                    )
+                expect(page.locator(".return-btn")).to_be_visible()
+            page.set_viewport_size({"width": 1366, "height": 840})
+
         login("admin")
         page.click("#add-category-btn")
         page.fill("#categoria-nombre", "Cuentos")
@@ -66,6 +94,7 @@ def probar(url, clave):
         rows = page.locator("#loans-table-body tr:has(.return-btn)")
         expect(rows).to_contain_text("lector")
         expect(page.locator("#prestamos-count")).to_have_text("1")
+        verificar_panel(True)
         page.once("dialog", lambda d: d.dismiss())
         rows.locator(".return-btn").click()
         page.reload()
@@ -88,6 +117,17 @@ def probar(url, clave):
         assert not any(
             "/dashboard/" in p or p.endswith("/prestamos/activos") for _, p in requests
         )
+        expect(page.locator("#loans-table-body td")).to_have_attribute("colspan", "5")
+        expect(page.locator("#add-loan-btn")).to_have_text("Solicitar préstamo")
+        page.click("#add-loan-btn")
+        expect(page.locator("#loan-user-id")).to_be_hidden()
+        page.select_option("#loan-book-id", index=1)
+        page.click('#new-loan-form button[type="submit"]')
+        expect(rows).to_have_count(1)
+        verificar_panel(False)
+        page.once("dialog", lambda d: d.accept())
+        rows.locator(".return-btn").click()
+        expect(rows).to_have_count(0)
         assert not errors, errors
         browser.close()
 

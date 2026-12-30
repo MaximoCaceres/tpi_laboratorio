@@ -23,7 +23,7 @@ function controls(type, item, ctx) {
         ["delete", "Eliminar", "×", async () => {
             if (!confirm("¿Eliminar " + (item.titulo ?? item.nombre) + "?")) return;
             await api(paths[type] + item.id, "DELETE");
-            await ctx.saved("Registro eliminado");
+            await ctx.saved("Registro eliminado correctamente");
         }]);
 }
 
@@ -41,7 +41,7 @@ export async function loadBooks(ctx) {
 
 export async function loadCategories(ctx) {
     const cats = await api("/categorias/");
-    options("libro-categoria", cats, c => c.nombre, "Seleccione una categoría");
+    options("libro-categoria", cats, c => c.nombre, "Elegí una categoría");
     table("categories-table-body", cats, c => [c.nombre, c.descripcion || "Sin descripción",
         controls("category", c, ctx)]);
 }

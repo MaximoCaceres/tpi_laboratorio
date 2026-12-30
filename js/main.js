@@ -23,7 +23,7 @@ async function stats() {
     el("usuarios-count").textContent = s.total_usuarios;
     el("prestamos-count").textContent = s.prestamos_activos;
     const cat = s.categoria_mas_popular;
-    el("categoria-popular").textContent = cat.nombre + " (" + cat.prestamos + ")";
+    el("categoria-popular").textContent = cat.prestamos ? cat.nombre + " (" + cat.prestamos + ")" : "Sin préstamos";
 }
 
 function refresh() {
@@ -32,8 +32,15 @@ function refresh() {
 
 async function start(user) {
     ctx.admin = user.rol === "bibliotecario";
-    document.body.classList.toggle("client-mode", !ctx.admin);
-    el("user-name").textContent = user.nombre + " (" + user.rol + ")";
+    document.body.classList.toggle("admin-mode", ctx.admin);
+    document.querySelectorAll(".admin-only").forEach(node => {
+        node.hidden = !ctx.admin;
+    });
+    document.querySelectorAll("[data-client][data-admin]").forEach(node => {
+        node.textContent = ctx.admin ? node.dataset.admin : node.dataset.client;
+    });
+    el("user-name").textContent = user.nombre;
+    el("user-role").textContent = ctx.admin ? "Bibliotecario" : "Cliente";
     el("user-avatar").textContent = user.nombre.split(/\s+/).map(n => n[0]).join("").slice(0,2).toUpperCase();
     modal("login", false);
     el("app-container").style.display = el("app-header").style.display = "block";
